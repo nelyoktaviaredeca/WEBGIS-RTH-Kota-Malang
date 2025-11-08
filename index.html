@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard WebGIS RTH Kota Malang</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+
+  <!-- Turf.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Data qgis2web dari GitHub Pages (tetap, agar KPI & grafik jalan) -->
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/Hutan_Lahan_Tinggi_7.js"></script>
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/Perkebunan_8.js"></script>
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/Sawah_11.js"></script>
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/Semak_Belukar_10.js"></script>
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/Herba_dan_Rumput_9.js"></script>
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/Taman_Kota_12.js"></script>
+  <script src="https://nelyoktaviaredeca.github.io/PROJECTAKHIRSIG/data/ADMINISTRASI_AR_KECAMATAN_1.js"></script>
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">RTH</div>
+      <div class="header-text">
+        <h1>Dashboard WebGIS — Ruang Terbuka Hijau (RTH)</h1>
+        <p>Kota Malang </p>
+      </div>
+    </div>
+    <div class="header-version"></div>
+  </header>
+
+  <!-- GRID 3 kolom -->
+  <div class="grid-layout">
+    <!-- SIDEBAR -->
+    <aside class="panel panel-scroll sidebar">
+      <h2 class="panel-title">Kontrol & Ringkasan</h2>
+
+      <label class="form-label">Filter Jenis RTH</label>
+      <select id="filterJenis" class="form-control">
+        <option value="all">Semua Jenis</option>
+        <option>Hutan Lahan Tinggi</option>
+        <option>Perkebunan</option>
+        <option>Sawah</option>
+        <option>Semak Belukar</option>
+        <option>Herba & Rumput</option>
+        <option>Taman Kota</option>
+      </select>
+
+      <label class="form-label mt-2">Filter Kecamatan</label>
+      <select id="filterKec" class="form-control">
+        <option value="all">Semua Kecamatan</option>
+      </select>
+
+      <div class="btn-row">
+        <button id="btnApply" class="btn btn-primary">Terapkan</button>
+        <button id="btnReset" class="btn">Reset</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><p>Jumlah Area RTH</p><h3 id="statCount">—</h3></div>
+        <div class="kpi"><p>Total Luas (m²)</p><h3 id="statArea">—</h3></div>
+        <div class="kpi wide"><p>Rata-rata Luas / Area</p><h3 id="statAvg">—</h3></div>
+      </div>
+
+      <!-- ⬇⬇ Tombol export -->
+      <button id="btnExport" class="btn full">Export GeoJSON (sesuai filter)</button>
+
+      <div class="small mt-2">
+        <strong>Sumber:</strong><br>
+        Peta ekspor QGIS (qgis2web). <a href="https://github.com/nelyoktaviaredeca/PROJECTAKHIRSIG" target="_blank">Repo data</a><br>
+        KPI & grafik dihitung dari atribut <code>Luas_Ha</code> (×10.000 → m²).
+      </div>
+    </aside>
+
+    <!-- PANEL PETA -->
+    <main class="panel p-map">
+      <div class="map-header">
+        <h3 class="map-title">Persebaran RTH Kota Malang</h3>
+        <div class="map-actions">
+          <!-- Buka full peta fix di tab baru -->
+          <button id="btnFullMap" class="pill-btn"
+                  onclick="window.open('https://nelyoktaviaredeca.github.io/webgispetafix/#12/-7.9999/112.5766','_blank')">
+            Lihat Full Peta
+          </button>
+        </div>
+      </div>
+      <div class="map-body" id="mapBody">
+        <!-- Embed peta fix -->
+        <iframe
+          id="mapFrame"
+          src="https://nelyoktaviaredeca.github.io/webgispetafix/#12/-7.9999/112.5766"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+      </div>
+    </main>
+
+    <!-- PANEL KANAN -->
+    <aside class="panel panel-scroll">
+      <section class="panel-section chart-card">
+        <h3 class="panel-title">Grafik Luas RTH per Kategori</h3>
+        <div class="chart-wrap"><canvas id="chartJenis"></canvas></div>
+      </section>
+
+      <section class="panel-section legend-card">
+        <h3 class="panel-title">Klasifikasi Tutupan Lahan</h3>
+        <ul class="legend-list pretty">
+          <li><span class="chip" style="--c:#e46144"></span>Hutan Lahan Tinggi</li>
+          <li><span class="chip" style="--c:#e5b636"></span>Perkebunan</li>
+          <li><span class="chip" style="--c:#85b66f"></span>Sawah</li>
+          <li><span class="chip" style="--c:#e946ad"></span>Semak Belukar</li>
+          <li><span class="chip" style="--c:#bf00ff"></span>Herba & Rumput</li>
+          <li><span class="chip" style="--c:#b3001c"></span>Taman Kota</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
